@@ -28,6 +28,7 @@ import { FloorPlanHeatmap } from "./FloorPlanHeatmap";
 import { ZoneInspector } from "./ZoneInspector";
 import { ScenarioSimulator } from "./ScenarioSimulator";
 import { AiAssistantDrawer } from "./AiAssistantDrawer";
+import { trackEvent } from "./PostHogProvider";
 
 const DEFAULT_BASELINE: ScenarioParams = {
   heating_system: "gas_boiler",
@@ -128,6 +129,12 @@ export function CesWorkbench() {
 
   function handleVariantChange(next: ScenarioParams) {
     setVariantParams(next);
+    trackEvent("ces_variant_updated", {
+      heating_system: next.heating_system,
+      pv_roof_area_m2: next.pv_roof_area_m2,
+      window_u_target: next.window_u_target,
+      g_value_target: next.g_value_target,
+    });
     recalculate(zones.length > 0 ? zones : null, next);
   }
 
@@ -140,6 +147,7 @@ export function CesWorkbench() {
       z.zone_id === zoneId ? { ...z, [field]: value } : z
     );
     setZones(updated);
+    trackEvent("ces_zone_edited", { zone_id: zoneId, field, value });
     recalculate(updated, variantParams);
   }
 
@@ -148,12 +156,14 @@ export function CesWorkbench() {
     setUploadBanner(null);
     setVariantParams(DEFAULT_VARIANT);
     setSelectedZoneId("Z04");
+    trackEvent("ces_sample_reset");
     recalculate(null, DEFAULT_VARIANT);
   }
 
   function handleCsvUpload(e: React.ChangeEvent<HTMLInputElement>) {
     const file = e.target.files?.[0];
     if (!file) return;
+    trackEvent("ces_csv_uploaded", { file_name: file.name, file_size: file.size });
     const reader = new FileReader();
     reader.onload = () => {
       const text = String(reader.result || "");
@@ -230,6 +240,7 @@ export function CesWorkbench() {
     a.download = `ces_energy_estimate_${activeView}.csv`;
     a.click();
     URL.revokeObjectURL(url);
+    trackEvent("ces_csv_exported", { active_view: activeView });
   }
 
   if (!analysis) {
@@ -338,7 +349,10 @@ export function CesWorkbench() {
             </button>
 
             <button
-              onClick={() => window.print()}
+              onClick={() => {
+                trackEvent("ces_pdf_printed", { active_view: activeView });
+                window.print();
+              }}
               className="inline-flex items-center gap-1.5 rounded-lg border border-slate-200 bg-white px-2.5 py-1.5 text-xs font-medium text-slate-700 hover:bg-slate-50 cursor-pointer"
             >
               <Printer className="h-3.5 w-3.5" />
@@ -498,9 +512,15 @@ export function CesWorkbench() {
               zones={activeScenario.zones}
               baselineZones={analysis.baseline.zones}
               heatmapMode={heatmapMode}
-              onHeatmapModeChange={setHeatmapMode}
+              onHeatmapModeChange={(mode) => {
+                setHeatmapMode(mode);
+                trackEvent("ces_heatmap_changed", { mode, active_view: activeView });
+              }}
               selectedZoneId={selectedZone?.zone_id || ""}
-              onSelectZone={setSelectedZoneId}
+              onSelectZone={(id) => {
+                setSelectedZoneId(id);
+                trackEvent("ces_zone_selected", { zone_id: id, active_view: activeView });
+              }}
               activeView={activeView}
               isCustomLayout={isCustomLayout}
             />

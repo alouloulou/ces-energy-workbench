@@ -3,6 +3,7 @@
 import React, { useState } from "react";
 import { X, Send, Sparkles, CheckCircle2 } from "lucide-react";
 import type { AnalysisResponse, HeatmapMode } from "@/types/building";
+import { trackEvent } from "./PostHogProvider";
 
 interface AiAssistantDrawerProps {
   open: boolean;
@@ -60,6 +61,12 @@ export function AiAssistantDrawer({
     setMessages((prev) => [...prev, { role: "user", text: trimmed }]);
     setInput("");
     setLoading(true);
+    trackEvent("ces_copilot_prompt", {
+      active_view: activeView,
+      selected_zone: selectedZoneId,
+      heatmap_mode: heatmapMode,
+      is_custom_csv: isCustomCsv,
+    });
 
     try {
       const resp = await fetch("/api/assistant", {
