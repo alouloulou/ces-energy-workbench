@@ -287,7 +287,7 @@ export function CesWorkbench() {
                 onClick={() => setActiveView("baseline")}
                 className={`rounded-md px-2.5 py-1 text-xs font-medium cursor-pointer transition-colors ${
                   activeView === "baseline"
-                    ? "bg-white text-slate-900 shadow-xs"
+                    ? "bg-teal-700 text-white shadow-xs"
                     : "text-slate-600 hover:text-slate-900"
                 }`}
               >
