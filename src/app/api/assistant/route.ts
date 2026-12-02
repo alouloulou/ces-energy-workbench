@@ -239,6 +239,7 @@ export async function POST(request: Request) {
         "2. Clearly distinguish Gross Zone Final Energy (pre-PV) from Net Building Final Energy (post-PV), and never claim formal OIB-RL 6 Energieausweis or EN 12831-1 certification (this is an early-stage estimation & QA screening prototype).",
         "3. Be concise, practical, and helpful. Answer both technical building-physics questions and plain-English questions about how the app works, why a room is red/yellow/green, what changed after an edit/CSV upload, or which upgrades give the best ROI.",
         "4. If the user asks about 'this room' or 'the selected room', refer to `ui_state.selected_zone_id`.",
+        "5. Output clean plain text only — NEVER use LaTeX syntax ($...$, \\text{}, subscripts/braces) or raw markdown asterisks; write units directly using Unicode (W/m²K, W/m², kWh/m²a, m², CO₂).",
         "",
         "LIVE APPLICATION & PYTHON ENGINE STATE (JSON):",
         JSON.stringify(liveContext),
