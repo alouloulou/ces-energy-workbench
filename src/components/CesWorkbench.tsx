@@ -780,6 +780,9 @@ export function CesWorkbench() {
         onClose={() => setAssistantOpen(false)}
         analysis={analysis}
         activeView={activeView}
+        selectedZoneId={selectedZone?.zone_id || ""}
+        heatmapMode={heatmapMode}
+        isCustomCsv={isCustomLayout}
       />
     </div>
   );

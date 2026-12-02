@@ -2,13 +2,16 @@
 
 import React, { useState } from "react";
 import { X, Send, Sparkles, CheckCircle2 } from "lucide-react";
-import type { AnalysisResponse } from "@/types/building";
+import type { AnalysisResponse, HeatmapMode } from "@/types/building";
 
 interface AiAssistantDrawerProps {
   open: boolean;
   onClose: () => void;
   analysis: AnalysisResponse;
   activeView: "baseline" | "variant";
+  selectedZoneId: string;
+  heatmapMode: HeatmapMode;
+  isCustomCsv: boolean;
 }
 
 interface ChatMessage {
@@ -20,7 +23,7 @@ interface ChatMessage {
 const QUICK_PROMPTS = [
   "Analyze top energy drivers",
   "Prioritize QA validation fixes",
-  "Identify peak cooling & overheating risks",
+  "Explain the selected room in plain English",
   "Draft 5-bullet project handover summary",
 ];
 
@@ -29,12 +32,15 @@ export function AiAssistantDrawer({
   onClose,
   analysis,
   activeView,
+  selectedZoneId,
+  heatmapMode,
+  isCustomCsv,
 }: AiAssistantDrawerProps) {
   const [messages, setMessages] = useState<ChatMessage[]>([
     {
       role: "assistant",
-      text: "Engineering Copilot ready. I read only the deterministic Python calculation results (zero invented math). Select a quick audit below or ask a question about the building.",
-      mode: "deterministic-grounded",
+      text: "Engineering Copilot ready. I always see your live Python results, active sliders, selected room, and any uploaded CSV (zero invented math). Ask me anything about the building or how the app works.",
+      mode: "live-context",
     },
   ]);
   const [input, setInput] = useState("");
@@ -46,6 +52,11 @@ export function AiAssistantDrawer({
     const trimmed = promptText.trim();
     if (!trimmed || loading) return;
 
+    const historyToSend = messages.slice(1).map((m) => ({
+      role: m.role,
+      text: m.text,
+    }));
+
     setMessages((prev) => [...prev, { role: "user", text: trimmed }]);
     setInput("");
     setLoading(true);
@@ -56,8 +67,12 @@ export function AiAssistantDrawer({
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
           prompt: trimmed,
+          history: historyToSend,
           analysis,
           activeView,
+          selectedZoneId,
+          heatmapMode,
+          isCustomCsv,
         }),
       });
       const data = await resp.json();
@@ -90,8 +105,8 @@ export function AiAssistantDrawer({
             </h3>
           </div>
           <p className="text-[11px] text-slate-500 flex items-center gap-1 mt-0.5">
-            <CheckCircle2 className="h-3 w-3 text-emerald-600" />
-            Grounded in Python results ({activeView})
+            <CheckCircle2 className="h-3 w-3 text-emerald-600 shrink-0" />
+            Live sync: {isCustomCsv ? "Custom CSV" : "Sample"} · {activeView} · {selectedZoneId} · {heatmapMode}
           </p>
         </div>
         <button
@@ -138,7 +153,7 @@ export function AiAssistantDrawer({
         ))}
         {loading && (
           <div className="text-xs text-slate-500 font-mono animate-pulse">
-            Analyzing calculated zone metrics…
+            Analyzing live building data…
           </div>
         )}
       </div>
@@ -155,7 +170,7 @@ export function AiAssistantDrawer({
           type="text"
           value={input}
           onChange={(e) => setInput(e.target.value)}
-          placeholder="Ask about zones, cooling loads, QA fixes…"
+          placeholder="Ask anything about rooms, CSV data, upgrades…"
           className="flex-1 rounded-lg border border-slate-300 px-3 py-2 text-xs text-slate-900 focus:border-teal-600 focus:outline-none"
         />
         <button
